@@ -57,7 +57,7 @@ async function saveOptions() {
 // stored in chrome.storage.
 async function restoreOptions() {
     const { templates, slot1TemplateId, slot2TemplateId } = await chrome.storage.sync.get(['templates', 'slot1TemplateId', 'slot2TemplateId']);
-    const currentTemplates = templates || DEFAULT_TEMPLATES;
+    const currentTemplates = migrateLegacyDefaultTemplates(templates || DEFAULT_TEMPLATES);
 
     const list = document.getElementById('template-list');
     list.innerHTML = ''; // Clear existing

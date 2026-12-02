@@ -43,7 +43,7 @@ initialize();
 
 async function initialize() {
     const { templates: storedTemplates } = await chrome.storage.sync.get(['templates']);
-    templates = storedTemplates || DEFAULT_TEMPLATES;
+    templates = migrateLegacyDefaultTemplates(storedTemplates || DEFAULT_TEMPLATES);
 
     if (!Number.isFinite(sourceTabId) || sourceTabId <= 0) {
         showMessage(chrome.i18n.getMessage('paletteSourceTabError') || 'Could not determine the source tab.');
