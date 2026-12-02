@@ -26,10 +26,16 @@ async function saveOptions() {
     }
 
     try {
+        const { lastUsedTemplateId: storedLastUsedTemplateId } = await chrome.storage.sync.get('lastUsedTemplateId');
+        const lastUsedTemplateId = templates.find(t => t.id === storedLastUsedTemplateId)
+            ? storedLastUsedTemplateId
+            : (templates[0] ? templates[0].id : '');
+
         await chrome.storage.sync.set({
             templates: templates,
             slot1TemplateId: slot1TemplateId,
-            slot2TemplateId: slot2TemplateId
+            slot2TemplateId: slot2TemplateId,
+            lastUsedTemplateId: lastUsedTemplateId
         });
 
         // Update status to let user know options were saved.
@@ -129,7 +135,8 @@ async function resetOptions() {
         await chrome.storage.sync.set({
             templates: DEFAULT_TEMPLATES,
             slot1TemplateId: '',
-            slot2TemplateId: ''
+            slot2TemplateId: '',
+            lastUsedTemplateId: DEFAULT_TEMPLATES[0].id
         });
         restoreOptions();
     }

@@ -126,13 +126,17 @@ async function addToClipboard(text) {
 // Handle keyboard shortcuts
 chrome.commands.onCommand.addListener(async (command) => {
     if (command === 'copy-last-used') {
-        // Same logic as action click
-        const result = await chrome.storage.sync.get(['lastUsedTemplateId']);
-        const lastUsedId = result.lastUsedTemplateId;
+        const { lastUsedTemplateId, templates } = await chrome.storage.sync.get(['lastUsedTemplateId', 'templates']);
+        const currentTemplates = migrateLegacyDefaultTemplates(templates || DEFAULT_TEMPLATES);
+        const matchedTemplate = currentTemplates.find(t => t.id === lastUsedTemplateId) || currentTemplates[0];
+        const targetTemplateId = matchedTemplate ? matchedTemplate.id : lastUsedTemplateId;
 
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         if (tab && !isRestrictedUrl(tab.url)) {
-            await copyTab(tab, lastUsedId);
+            const copied = await copyTab(tab, targetTemplateId);
+            if (copied && targetTemplateId && targetTemplateId !== lastUsedTemplateId) {
+                await chrome.storage.sync.set({ lastUsedTemplateId: targetTemplateId });
+            }
         }
     } else if (command === 'show-palette') {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
