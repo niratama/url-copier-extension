@@ -11,7 +11,7 @@
     function escapeMarkdownTitle(value) {
         return String(value)
             .replace(/\\/g, '\\\\')
-            .replace(/([`*_{}\[\]()#+\-.!|>])/g, '\\$1');
+            .replace(/[\[\]]/g, '\\$&');
     }
 
     function escapeMarkdownUrl(value) {

@@ -13,7 +13,7 @@ test('markdown template escapes title and URL with field-specific rules', () => 
         'A [B] #1',
         'https://example.com/a_(b).html?x=1-2.3'
     );
-    assert.equal(out, '[A \\[B\\] \\#1](https://example.com/a_\\(b\\).html?x=1-2.3)');
+    assert.equal(out, '[A \\[B\\] #1](https://example.com/a_\\(b\\).html?x=1-2.3)');
 });
 
 test('html template escapes title and href attribute values', () => {
@@ -31,4 +31,9 @@ test('html template escapes title and href attribute values', () => {
 test('unknown format falls back to raw value', () => {
     const out = formatString('{{title:unknown}}|{{url:unknown}}', 'A [B]', 'https://e.x/(a)');
     assert.equal(out, 'A [B]|https://e.x/(a)');
+});
+
+test('markdown title only escapes required bracket delimiters', () => {
+    const out = formatString('{{title:markdown}}', 'A (B) #1', 'https://example.com');
+    assert.equal(out, 'A (B) #1');
 });
