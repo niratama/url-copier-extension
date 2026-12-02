@@ -107,21 +107,17 @@
         "message": "テンプレートが見つかりません。",
         "description": "Error message in palette when no templates exist"
     },
-    "paletteInstruction": {
-        "message": "1-9 / Enter / Esc",
-        "description": "Instruction text in palette header"
-    },
     "paletteSourceTabError": {
         "message": "コピー元タブを取得できませんでした。",
         "description": "Error message shown when the palette is opened without a source tab"
     },
-    "paletteSourceTabHint": {
-        "message": "このウィンドウはタブ情報なしで開かれました",
-        "description": "Subtitle shown when the palette is opened without a source tab"
+    "copyTargetTablistLabel": {
+        "message": "コピー対象を選択",
+        "description": "ARIA label for the copy target tab list"
     },
-    "paletteLoading": {
-        "message": "読み込み中…",
-        "description": "Loading text shown while the palette initializes"
+    "templateListLabel": {
+        "message": "テンプレート一覧",
+        "description": "ARIA label for the template listbox"
     },
     "actionTitle": {
         "message": "URL Copier: コマンドパレットを表示",

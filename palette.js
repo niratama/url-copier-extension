@@ -29,9 +29,6 @@ document.querySelectorAll('[data-i18n]').forEach(elem => {
     if (msg) elem.textContent = msg;
 });
 
-currentTabBtn.textContent = chrome.i18n.getMessage('currentTabBtn') || 'Current Tab';
-allTabsBtn.textContent = chrome.i18n.getMessage('copyAllTabs') || 'Copy All Tabs';
-optionsBtn.textContent = chrome.i18n.getMessage('openOptionsBtn') || 'Options';
 copyTargetTabs.setAttribute('aria-label', chrome.i18n.getMessage('copyTargetTablistLabel') || 'Select copy target');
 paletteList.setAttribute('aria-label', chrome.i18n.getMessage('templateListLabel') || 'Template list');
 
