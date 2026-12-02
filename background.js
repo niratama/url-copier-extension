@@ -186,14 +186,25 @@ async function setupOffscreenDocument(path) {
     }
 }
 
+function isValidPositiveInt(value) {
+    return Number.isInteger(value) && value > 0;
+}
+
 // Handle messages from Palette
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (!message) {
+        return false;
+    }
+
     if (message.type === 'copy-template') {
         (async () => {
             try {
-                const tab = typeof message.sourceTabId === 'number'
-                    ? await chrome.tabs.get(message.sourceTabId).catch(() => null)
-                    : (sender.tab || null);
+                let tab = null;
+                if (message.sourceTabId === undefined) {
+                    tab = sender.tab || null;
+                } else if (isValidPositiveInt(message.sourceTabId)) {
+                    tab = await chrome.tabs.get(message.sourceTabId).catch(() => null);
+                }
 
                 if (!tab || isRestrictedUrl(tab.url)) {
                     sendResponse({ success: false });
@@ -212,7 +223,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     } else if (message.type === 'copy-all-tabs') {
         const windowId = message.sourceWindowId;
-        if (typeof windowId !== 'number') {
+        if (!isValidPositiveInt(windowId)) {
             sendResponse({ success: false });
             return true;
         }
