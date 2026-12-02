@@ -13,7 +13,16 @@ test('markdown template escapes title and URL with field-specific rules', () => 
         'A [B] #1',
         'https://example.com/a_(b).html?x=1-2.3'
     );
-    assert.equal(out, '[A \\[B\\] #1](https://example.com/a_\\(b\\).html?x=1-2.3)');
+    assert.equal(out, '[A \\[B\\] #1](https://example.com/a_%28b%29.html?x=1-2.3)');
+});
+
+test('markdown autolink template percent-encodes URL delimiters without backslashes', () => {
+    const out = formatString(
+        '{{title:markdown}} <{{url:markdown}}>',
+        'Wiki [Page]',
+        'https://example.com/Foo_(bar)<baz>\\q 1'
+    );
+    assert.equal(out, 'Wiki \\[Page\\] <https://example.com/Foo_%28bar%29%3Cbaz%3E%5Cq%201>');
 });
 
 test('html template escapes title and href attribute values', () => {
@@ -36,4 +45,10 @@ test('unknown format falls back to raw value', () => {
 test('markdown title only escapes required bracket delimiters', () => {
     const out = formatString('{{title:markdown}}', 'A (B) #1', 'https://example.com');
     assert.equal(out, 'A (B) #1');
+});
+
+test('null and undefined inputs fall back to empty strings', () => {
+    assert.equal(formatString(null, 'Title', 'https://example.com'), '');
+    assert.equal(formatString('[{{title:markdown}}]({{url:markdown}})', undefined, null), '[]()');
+    assert.equal(formatString('{{title}} {{url}}', null, undefined), ' ');
 });

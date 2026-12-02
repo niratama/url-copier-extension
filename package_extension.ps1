@@ -14,8 +14,10 @@ New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $includes = @(
     "manifest.json",
     "background.js",
-    "content-palette.js",
     "constants.js",
+    "formatter.js",
+    "palette.html",
+    "palette.js",
     "offscreen.html",
     "offscreen.js",
     "options.html",
@@ -38,7 +40,7 @@ foreach ($item in $includes) {
     if (Test-Path $item) {
         Copy-Item -Path $item -Destination $distDir -Recurse
     } else {
-        Write-Warning "Item not found: $item"
+        throw "Required package item not found: $item"
     }
 }
 

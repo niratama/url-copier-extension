@@ -1,16 +1,26 @@
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.target !== 'offscreen-doc') {
+    return false;
+  }
+
   handleMessages(message, sendResponse);
   return true; // Keep channel open for async response
 });
 
 async function handleMessages(message, sendResponse) {
-  if (message.target !== 'offscreen-doc') {
-    return;
-  }
+  try {
+    if (message.type !== 'copy-data') {
+      sendResponse({ success: false });
+      return;
+    }
 
-  if (message.type === 'copy-data') {
     const text = message.data;
     const textArea = document.querySelector('#text');
+    if (!textArea) {
+      sendResponse({ success: false });
+      return;
+    }
+
     textArea.value = text;
     textArea.select();
     // Note: document.execCommand('copy') is deprecated but currently the
@@ -19,5 +29,7 @@ async function handleMessages(message, sendResponse) {
     // offscreen document support improves.
     const result = document.execCommand('copy');
     sendResponse({ success: result });
+  } catch {
+    sendResponse({ success: false });
   }
 }

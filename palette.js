@@ -1,5 +1,13 @@
-const sourceTabId = Number(new URLSearchParams(location.search).get('sourceTabId'));
-const sourceWindowId = Number(new URLSearchParams(location.search).get('sourceWindowId'));
+const params = new URLSearchParams(location.search);
+const parsePositiveInt = (raw) => {
+    if (raw === null || raw.trim() === '') {
+        return NaN;
+    }
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : NaN;
+};
+const sourceTabId = parsePositiveInt(params.get('sourceTabId'));
+const sourceWindowId = parsePositiveInt(params.get('sourceWindowId'));
 const currentTabBtn = document.getElementById('current-tab-btn');
 const allTabsBtn = document.getElementById('all-tabs-btn');
 const optionsBtn = document.getElementById('options-btn');
@@ -10,6 +18,7 @@ const paletteMessage = document.getElementById('palette-message');
 let templates = [];
 let selectedIndex = 0;
 let copyMode = 'current';
+let isCopying = false;
 
 document.title = chrome.i18n.getMessage('actionTitle') || 'URL Copier';
 document.documentElement.lang = chrome.i18n.getUILanguage().startsWith('ja') ? 'ja' : 'en';
@@ -20,9 +29,6 @@ document.querySelectorAll('[data-i18n]').forEach(elem => {
     if (msg) elem.textContent = msg;
 });
 
-currentTabBtn.textContent = chrome.i18n.getMessage('currentTabBtn') || 'Current Tab';
-allTabsBtn.textContent = chrome.i18n.getMessage('copyAllTabs') || 'Copy All Tabs';
-optionsBtn.textContent = chrome.i18n.getMessage('openOptionsBtn') || 'Options';
 copyTargetTabs.setAttribute('aria-label', chrome.i18n.getMessage('copyTargetTablistLabel') || 'Select copy target');
 paletteList.setAttribute('aria-label', chrome.i18n.getMessage('templateListLabel') || 'Template list');
 
@@ -43,9 +49,9 @@ initialize();
 
 async function initialize() {
     const { templates: storedTemplates } = await chrome.storage.sync.get(['templates']);
-    templates = storedTemplates || DEFAULT_TEMPLATES;
+    templates = migrateLegacyDefaultTemplates(storedTemplates || DEFAULT_TEMPLATES);
 
-    if (!Number.isFinite(sourceTabId) || sourceTabId <= 0) {
+    if (!Number.isInteger(sourceTabId) && !Number.isInteger(sourceWindowId)) {
         showMessage(chrome.i18n.getMessage('paletteSourceTabError') || 'Could not determine the source tab.');
         return;
     }
@@ -111,27 +117,48 @@ function setSelectedIndex(nextIndex) {
 }
 
 async function selectTemplate(index) {
+    if (isCopying) {
+        return;
+    }
+
     const template = templates[index];
     if (!template) {
         return;
     }
 
-    const response = copyMode === 'all'
-        ? await chrome.runtime.sendMessage({
-            type: 'copy-all-tabs',
-            templateId: template.id,
-            sourceWindowId
-        })
-        : await chrome.runtime.sendMessage({
-            type: 'copy-template',
-            templateId: template.id,
-            sourceTabId
-        });
+    if (copyMode === 'all' && !Number.isInteger(sourceWindowId)) {
+        showMessage(chrome.i18n.getMessage('paletteSourceTabError') || 'Could not determine the source tab.');
+        return;
+    }
 
-    if (response && response.success) {
-        window.close();
-    } else {
+    if (copyMode === 'current' && !Number.isInteger(sourceTabId)) {
+        showMessage(chrome.i18n.getMessage('paletteSourceTabError') || 'Could not determine the source tab.');
+        return;
+    }
+
+    isCopying = true;
+    try {
+        const response = copyMode === 'all'
+            ? await chrome.runtime.sendMessage({
+                type: 'copy-all-tabs',
+                templateId: template.id,
+                sourceWindowId
+            })
+            : await chrome.runtime.sendMessage({
+                type: 'copy-template',
+                templateId: template.id,
+                sourceTabId
+            });
+
+        if (response && response.success) {
+            window.close();
+            return;
+        }
         showMessage(chrome.i18n.getMessage('copyErrorMsg') || 'Failed to copy to clipboard.');
+    } catch {
+        showMessage(chrome.i18n.getMessage('copyErrorMsg') || 'Failed to copy to clipboard.');
+    } finally {
+        isCopying = false;
     }
 }
 
@@ -157,10 +184,17 @@ function setCopyMode(nextMode) {
 setCopyMode('current');
 
 function handleKeyDown(event) {
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+    }
+
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        window.close();
+        return;
+    }
+
     if (!templates.length) {
-        if (event.key === 'Escape') {
-            window.close();
-        }
         return;
     }
 
@@ -176,13 +210,11 @@ function handleKeyDown(event) {
         return;
     }
 
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        window.close();
-        return;
-    }
-
     if (event.key === 'Enter') {
+        const activeElement = document.activeElement;
+        if (activeElement && activeElement.matches('button:not(.item), a')) {
+            return;
+        }
         event.preventDefault();
         selectTemplate(selectedIndex);
         return;

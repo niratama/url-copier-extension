@@ -1,6 +1,6 @@
 # Privacy Policy for URL Copier
 
-**Last Updated:** November 20, 2025
+**Last Updated:** December 2, 2026
 
 ## Introduction
 URL Copier ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how your information is handled when you use our Chrome extension.
@@ -17,13 +17,11 @@ is stored locally on your device using the Chrome Storage API (`chrome.storage.s
 
 ## Permissions
 The extension requires the following permissions to function:
-- **contextMenus**: To add "Copy" options to the right-click menu.
 - **storage**: To save your custom templates and settings.
-- **tabs** / **activeTab**: To access the title and URL of the current tab for copying.
-- **offscreen**: To write text to the system clipboard.
+- **tabs**: To access the title and URL of the current tab (or all tabs in the current window) for copying.
+- **offscreen**: To write text to the system clipboard via an offscreen document.
 - **clipboardWrite**: To write text to the system clipboard.
-- **notifications**: To notify you of errors (e.g., missing templates).
-- **scripting**: To display the Command Palette on the page.
+- **notifications**: To notify you of errors (e.g., missing templates or clipboard copy failures).
 
 ## Third-Party Services
 We do not use any third-party analytics or tracking services.

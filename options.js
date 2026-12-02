@@ -1,18 +1,33 @@
-// Save options to chrome.storage
-async function saveOptions() {
+let statusTimerId = null;
+
+function collectTemplatesFromDom() {
     const templateItems = document.querySelectorAll('.template-item');
     const templates = [];
-    const status = document.getElementById('status');
-    const saveBtn = document.getElementById('save-btn');
 
     templateItems.forEach(item => {
-        const name = item.querySelector('.template-name').value;
+        const name = item.querySelector('.template-name').value.trim();
         const format = item.querySelector('.template-format').value;
         const id = item.dataset.id; // Retrieve ID
-        if (name && format) {
+        if (name && format.trim()) {
             templates.push({ id, name, format });
         }
     });
+
+    return templates;
+}
+
+function renderTemplates(templates) {
+    const list = document.getElementById('template-list');
+    list.innerHTML = ''; // Clear existing
+    templates.forEach(template => {
+        addTemplateItem(template.name, template.format, template.id);
+    });
+}
+
+// Save options to chrome.storage
+async function saveOptions() {
+    const templates = collectTemplatesFromDom();
+    const status = document.getElementById('status');
 
     let slot1TemplateId = document.getElementById('slot1-select').value;
     let slot2TemplateId = document.getElementById('slot2-select').value;
@@ -26,20 +41,31 @@ async function saveOptions() {
     }
 
     try {
+        const { lastUsedTemplateId: storedLastUsedTemplateId } = await chrome.storage.sync.get('lastUsedTemplateId');
+        const lastUsedTemplateId = templates.find(t => t.id === storedLastUsedTemplateId)
+            ? storedLastUsedTemplateId
+            : (templates[0] ? templates[0].id : '');
+
         await chrome.storage.sync.set({
             templates: templates,
             slot1TemplateId: slot1TemplateId,
-            slot2TemplateId: slot2TemplateId
+            slot2TemplateId: slot2TemplateId,
+            lastUsedTemplateId: lastUsedTemplateId
         });
+
+        // Keep DOM in sync with saved templates and refresh slot selects
+        renderTemplates(templates);
+        updateSlotSelects(templates, slot1TemplateId, slot2TemplateId);
 
         // Update status to let user know options were saved.
         status.textContent = chrome.i18n.getMessage('savedMsg');
-        setTimeout(() => {
+        if (statusTimerId !== null) {
+            clearTimeout(statusTimerId);
+        }
+        statusTimerId = setTimeout(() => {
             status.textContent = '';
+            statusTimerId = null;
         }, 2000);
-
-        // Refresh slot selects to reflect any name changes
-        updateSlotSelects(templates, slot1TemplateId, slot2TemplateId);
 
     } catch (error) {
         console.error("Error saving options:", error);
@@ -51,14 +77,9 @@ async function saveOptions() {
 // stored in chrome.storage.
 async function restoreOptions() {
     const { templates, slot1TemplateId, slot2TemplateId } = await chrome.storage.sync.get(['templates', 'slot1TemplateId', 'slot2TemplateId']);
-    const currentTemplates = templates || DEFAULT_TEMPLATES;
+    const currentTemplates = migrateLegacyDefaultTemplates(templates || DEFAULT_TEMPLATES);
 
-    const list = document.getElementById('template-list');
-    list.innerHTML = ''; // Clear existing
-    currentTemplates.forEach(template => {
-        addTemplateItem(template.name, template.format, template.id);
-    });
-
+    renderTemplates(currentTemplates);
     updateSlotSelects(currentTemplates, slot1TemplateId, slot2TemplateId);
 }
 
@@ -117,6 +138,10 @@ function addTemplateItem(name = '', format = '', id = null) {
     deleteBtn.className = 'delete';
     deleteBtn.onclick = () => {
         list.removeChild(div);
+        const remaining = collectTemplatesFromDom();
+        const slot1Id = document.getElementById('slot1-select').value;
+        const slot2Id = document.getElementById('slot2-select').value;
+        updateSlotSelects(remaining, slot1Id, slot2Id);
     };
 
     div.appendChild(inputsDiv);
@@ -126,16 +151,23 @@ function addTemplateItem(name = '', format = '', id = null) {
 
 async function resetOptions() {
     if (confirm(chrome.i18n.getMessage('resetConfirmMsg'))) {
-        await chrome.storage.sync.set({
-            templates: DEFAULT_TEMPLATES,
-            slot1TemplateId: '',
-            slot2TemplateId: ''
-        });
-        restoreOptions();
+        try {
+            await chrome.storage.sync.set({
+                templates: DEFAULT_TEMPLATES,
+                slot1TemplateId: '',
+                slot2TemplateId: '',
+                lastUsedTemplateId: DEFAULT_TEMPLATES[0].id
+            });
+            await restoreOptions();
+        } catch (error) {
+            console.error("Error resetting options:", error);
+            alert(chrome.i18n.getMessage('saveErrorMsg') + error.message);
+        }
     }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.lang = chrome.i18n.getUILanguage().startsWith('ja') ? 'ja' : 'en';
     restoreOptions();
     document.getElementById('save-btn').addEventListener('click', saveOptions);
     document.getElementById('add-btn').addEventListener('click', () => addTemplateItem());
