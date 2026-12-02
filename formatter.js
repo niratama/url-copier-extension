@@ -15,9 +15,9 @@
     }
 
     function escapeMarkdownUrl(value) {
-        return String(value)
-            .replace(/\\/g, '\\\\')
-            .replace(/[()<>]/g, '\\$&');
+        return String(value).replace(/[\\()<> \t\r\n]/g, (ch) =>
+            '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')
+        );
     }
 
     function escapeText(value) {
