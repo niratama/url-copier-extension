@@ -24,7 +24,10 @@ chrome.action.onClicked.addListener(async (tab) => {
     }
 });
 
-function isRestrictedUrl(url = '') {
+function isRestrictedUrl(url) {
+    if (typeof url !== 'string' || url.length === 0) {
+        return true;
+    }
     return url.startsWith('chrome://') || url.startsWith('edge://') || url.startsWith('about:');
 }
 
@@ -190,7 +193,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     } else if (message.type === 'copy-template') {
         (async () => {
             try {
-                const tab = message.sourceTabId
+                const tab = typeof message.sourceTabId === 'number'
                     ? await chrome.tabs.get(message.sourceTabId).catch(() => null)
                     : (sender.tab || null);
 
