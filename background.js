@@ -48,7 +48,7 @@ async function openPalette({ sourceTabId, windowId }) {
 
 async function copyTab(tab, templateId) {
     if (!tab || isRestrictedUrl(tab.url)) {
-        return;
+        return false;
     }
 
     const { templates } = await chrome.storage.sync.get('templates');
@@ -57,7 +57,7 @@ async function copyTab(tab, templateId) {
 
     if (template) {
         const text = formatString(template.format, tab.title || tab.url || '', tab.url);
-        await addToClipboard(text);
+        return await addToClipboard(text);
     } else {
         chrome.notifications.create({
             type: 'basic',
@@ -65,6 +65,7 @@ async function copyTab(tab, templateId) {
             title: chrome.i18n.getMessage('extName'),
             message: chrome.i18n.getMessage('paletteNoTemplates')
         });
+        return false;
     }
 }
 
@@ -75,35 +76,48 @@ async function copyAllTabsInWindow(windowId, templateId) {
     const targetId = templateId || (currentTemplates[0] ? currentTemplates[0].id : 'markdown');
     const template = currentTemplates.find(t => t.id === targetId);
 
-    if (!template) return;
+    if (!template) {
+        return false;
+    }
 
     const tabs = await chrome.tabs.query({ windowId });
     const validTabs = tabs.filter(tab => tab && tab.url && !isRestrictedUrl(tab.url));
+    if (validTabs.length === 0) {
+        return false;
+    }
+
     const text = validTabs
         .map(tab => formatString(template.format, tab.title || tab.url || '', tab.url))
         .join('\n');
-    await addToClipboard(text);
+    return await addToClipboard(text);
 }
 
 // Clipboard Helper using Offscreen Document
 async function addToClipboard(text) {
-    await setupOffscreenDocument('offscreen.html');
+    try {
+        await setupOffscreenDocument('offscreen.html');
 
-    // Send message to offscreen document
-    const response = await chrome.runtime.sendMessage({
-        type: 'copy-data',
-        target: 'offscreen-doc',
-        data: text
-    });
-
-    if (!response || !response.success) {
-        chrome.notifications.create({
-            type: 'basic',
-            iconUrl: 'icon.png',
-            title: chrome.i18n.getMessage('extName'),
-            message: chrome.i18n.getMessage('copyErrorMsg')
+        // Send message to offscreen document
+        const response = await chrome.runtime.sendMessage({
+            type: 'copy-data',
+            target: 'offscreen-doc',
+            data: text
         });
+
+        if (response && response.success) {
+            return true;
+        }
+    } catch {
+        // Fall through to failure notification
     }
+
+    chrome.notifications.create({
+        type: 'basic',
+        iconUrl: 'icon.png',
+        title: chrome.i18n.getMessage('extName'),
+        message: chrome.i18n.getMessage('copyErrorMsg')
+    });
+    return false;
 }
 
 // Handle keyboard shortcuts
@@ -185,9 +199,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                     return;
                 }
 
-                await copyTab(tab, message.templateId);
-                await chrome.storage.sync.set({ lastUsedTemplateId: message.templateId });
-                sendResponse({ success: true });
+                const copied = await copyTab(tab, message.templateId);
+                if (copied) {
+                    await chrome.storage.sync.set({ lastUsedTemplateId: message.templateId });
+                }
+                sendResponse({ success: copied });
             } catch {
                 sendResponse({ success: false });
             }
@@ -200,9 +216,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             return true;
         }
 
-        copyAllTabsInWindow(windowId, message.templateId).then(async () => {
-            await chrome.storage.sync.set({ lastUsedTemplateId: message.templateId });
-            sendResponse({ success: true });
+        copyAllTabsInWindow(windowId, message.templateId).then(async (copied) => {
+            if (copied && message.templateId) {
+                await chrome.storage.sync.set({ lastUsedTemplateId: message.templateId });
+            }
+            sendResponse({ success: copied });
         }).catch(() => {
             sendResponse({ success: false });
         });
