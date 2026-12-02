@@ -28,7 +28,6 @@ function renderTemplates(templates) {
 async function saveOptions() {
     const templates = collectTemplatesFromDom();
     const status = document.getElementById('status');
-    const saveBtn = document.getElementById('save-btn');
 
     let slot1TemplateId = document.getElementById('slot1-select').value;
     let slot2TemplateId = document.getElementById('slot2-select').value;
@@ -168,6 +167,7 @@ async function resetOptions() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.lang = chrome.i18n.getUILanguage().startsWith('ja') ? 'ja' : 'en';
     restoreOptions();
     document.getElementById('save-btn').addEventListener('click', saveOptions);
     document.getElementById('add-btn').addEventListener('click', () => addTemplateItem());

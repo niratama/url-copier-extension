@@ -46,3 +46,9 @@ test('markdown title only escapes required bracket delimiters', () => {
     const out = formatString('{{title:markdown}}', 'A (B) #1', 'https://example.com');
     assert.equal(out, 'A (B) #1');
 });
+
+test('null and undefined inputs fall back to empty strings', () => {
+    assert.equal(formatString(null, 'Title', 'https://example.com'), '');
+    assert.equal(formatString('[{{title:markdown}}]({{url:markdown}})', undefined, null), '[]()');
+    assert.equal(formatString('{{title}} {{url}}', null, undefined), ' ');
+});

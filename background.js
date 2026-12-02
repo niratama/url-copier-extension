@@ -145,8 +145,7 @@ chrome.commands.onCommand.addListener(async (command) => {
         }
     } else if (command === 'copy-slot-1' || command === 'copy-slot-2') {
         const slotKey = command === 'copy-slot-1' ? 'slot1TemplateId' : 'slot2TemplateId';
-        const result = await chrome.storage.sync.get([slotKey, 'templates']);
-        const templates = migrateLegacyDefaultTemplates(result.templates || DEFAULT_TEMPLATES);
+        const result = await chrome.storage.sync.get([slotKey]);
         const templateId = result[slotKey];
 
         if (templateId) {
@@ -187,14 +186,9 @@ async function setupOffscreenDocument(path) {
     }
 }
 
-// Handle messages from content script (Palette)
+// Handle messages from Palette
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === 'get-templates') {
-        chrome.storage.sync.get('templates').then(({ templates }) => {
-            sendResponse({ templates: templates || DEFAULT_TEMPLATES });
-        });
-        return true; // Keep channel open for async response
-    } else if (message.type === 'copy-template') {
+    if (message.type === 'copy-template') {
         (async () => {
             try {
                 const tab = typeof message.sourceTabId === 'number'
